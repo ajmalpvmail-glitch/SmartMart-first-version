@@ -1,0 +1,40 @@
+# Local run:  docker compose up --build   ->  http://localhost:8080
+# Login: admin@smartmart.local / the ADMIN_PASSWORD below (demo users for each role are created too)
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: localdev-root-pass
+    volumes:
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db/seed_products.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-plocaldev-root-pass"]
+      interval: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: localdev-root-pass
+      DB_NAME: smartmart
+      JWT_SECRET: local-dev-secret-change-me-please
+      ADMIN_PASSWORD: ChangeMe@123
+      SEED_DEMO_USERS: "true"
+      INTERNAL_TOKEN: local-internal-token
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  dbdata:
