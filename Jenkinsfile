@@ -26,15 +26,21 @@ pipeline {
                 sh 'docker compose build'
             }
         }
+
+        stage('Deploy to EC2') {
+            steps {
+                sh 'docker compose up -d --no-build'
+            }
+        }
     }
 
     post {
         success {
-            echo 'SmartMart CI Pipeline Successful!'
+            echo 'SmartMart CI/CD Pipeline Successful!'
         }
 
         failure {
-            echo 'SmartMart CI Pipeline Failed!'
+            echo 'SmartMart CI/CD Pipeline Failed!'
         }
     }
 }
