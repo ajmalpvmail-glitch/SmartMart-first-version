@@ -23,7 +23,7 @@ async function getPool() {
       database: s.dbname || cfg.database,
     };
   }
-  pool = mysql.createPool({ ...cfg, waitForConnections: true, connectionLimit: 10, decimalNumbers: true });
+  pool = mysql.createPool({ ...cfg, waitForConnections: true, connectionLimit: 10, decimalNumbers: true, allowPublicKeyRetrieval: true });
   return pool;
 }
 
