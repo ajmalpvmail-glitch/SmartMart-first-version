@@ -30,4 +30,4 @@ Lambda: APP_URL, INTERNAL_TOKEN, SNS_TOPIC_ARN.
 1. Sign in as Cashier, sell 1 Toned Milk: stock drops by 1.
 2. Try to sell more than is in stock: the sale is refused and stock does not change.
 3. Sign in as Manager, Sales > Void: stock goes back up.
-4. not good 
+4. its good
