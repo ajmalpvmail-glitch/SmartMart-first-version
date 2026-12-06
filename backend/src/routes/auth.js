@@ -5,7 +5,9 @@ const { getPool } = require('../db');
 const { sign, requireAuth, requireRole } = require('../auth');
 const { wrap, HttpError, tx, audit } = require('../util');
 
-const ROLES = ['Admin', 'Manager', 'Cashier', 'Inventory'];
+const ROLES = ['Admin', 'Manager', 'Cashier', 'Inventory', 'Staff', 'Delivery'];
+// A Manager can add these roles only (never Admin or another Manager)
+const MANAGER_CAN_ADD = ['Staff', 'Delivery', 'Cashier', 'Inventory'];
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });
 
 router.post('/login', loginLimiter, wrap(async (req, res) => {
@@ -19,15 +21,21 @@ router.post('/login', loginLimiter, wrap(async (req, res) => {
   res.json({ token: sign(user), user: { id: user.id, name: user.name, role: user.role } });
 }));
 
-router.get('/users', requireAuth, requireRole('Admin'), wrap(async (req, res) => {
+router.get('/users', requireAuth, requireRole('Admin', 'Manager'), wrap(async (req, res) => {
   const pool = await getPool();
-  const [rows] = await pool.query('SELECT id, name, email, role, active FROM users ORDER BY name');
+  const onlyShopStaff = req.user.role === 'Manager';
+  const [rows] = await pool.query(
+    `SELECT id, name, email, role, active FROM users ${onlyShopStaff ? 'WHERE role IN (?)' : ''} ORDER BY name`,
+    onlyShopStaff ? [MANAGER_CAN_ADD] : []);
   res.json(rows);
 }));
 
-router.post('/users', requireAuth, requireRole('Admin'), wrap(async (req, res) => {
+router.post('/users', requireAuth, requireRole('Admin', 'Manager'), wrap(async (req, res) => {
   const { name, email, password, role } = req.body || {};
   if (!name || !email || !ROLES.includes(role)) throw new HttpError(400, 'Name, email and a valid role are required');
+  if (req.user.role === 'Manager' && !MANAGER_CAN_ADD.includes(role)) {
+    throw new HttpError(403, 'Managers can add Staff, Delivery, Cashier and Inventory accounts only');
+  }
   if (!password || String(password).length < 8) throw new HttpError(400, 'Password must be at least 8 characters');
   const hash = await bcrypt.hash(String(password), 12);
   const id = await tx(async (conn) => {

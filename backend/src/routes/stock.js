@@ -33,8 +33,8 @@ router.post('/adjust', wrap(async (req, res) => {
 router.get('/movements', wrap(async (req, res) => {
   const pool = await getPool();
   const [rows] = await pool.query(
-    `SELECT m.id, p.name AS product, m.change_qty, m.type, m.reference, m.reason, u.name AS user, m.created_at
-       FROM stock_movements m JOIN products p ON p.id = m.product_id JOIN users u ON u.id = m.user_id
+    `SELECT m.id, p.name AS product, m.change_qty, m.type, m.reference, m.reason, COALESCE(u.name, 'Online customer') AS user, m.created_at
+       FROM stock_movements m JOIN products p ON p.id = m.product_id LEFT JOIN users u ON u.id = m.user_id
       WHERE m.branch_id = ? ORDER BY m.id DESC LIMIT 100`, [BRANCH_ID]);
   res.json(rows);
 }));

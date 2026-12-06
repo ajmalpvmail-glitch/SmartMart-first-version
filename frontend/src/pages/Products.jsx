@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, money } from '../api.js';
 
-const EMPTY = { sku: '', name: '', category: '', price: '', quantity: '', reorder_level: '10', expiry_date: '' };
+const EMPTY = { sku: '', name: '', category: '', price: '', quantity: '', reorder_level: '10', expiry_date: '', image_url: '' };
 
 export default function Products({ user }) {
   const [products, setProducts] = useState([]);
@@ -32,7 +32,7 @@ export default function Products({ user }) {
 
   function edit(p) {
     setEditing(p.id); setNote(''); setError('');
-    setForm({ sku: p.sku, name: p.name, category: p.category || '', price: p.price, quantity: '', reorder_level: p.reorder_level, expiry_date: p.expiry_date || '' });
+    setForm({ sku: p.sku, name: p.name, category: p.category || '', price: p.price, quantity: '', reorder_level: p.reorder_level, expiry_date: p.expiry_date || '', image_url: p.image_url || '' });
   }
 
   async function remove(p) {
@@ -56,6 +56,7 @@ export default function Products({ user }) {
           {!editing && <label>Opening stock<input type="number" min="0" step="1" value={form.quantity} onChange={set('quantity')} /></label>}
           <label>Reorder at<input type="number" min="0" step="1" value={form.reorder_level} onChange={set('reorder_level')} /></label>
           <label>Expiry date<input type="date" value={form.expiry_date} onChange={set('expiry_date')} /></label>
+          <label>Picture link<input type="url" placeholder="https://..." value={form.image_url} onChange={set('image_url')} /></label>
           <button className="primary">{editing ? 'Save changes' : 'Add product'}</button>
           {editing && <button type="button" onClick={() => { setEditing(null); setForm(EMPTY); }}>Cancel</button>}
         </div>

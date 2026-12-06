@@ -4,7 +4,7 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const bcrypt = require('bcryptjs');
 const { getPool } = require('./db');
-const { requireAuth } = require('./auth');
+const { requireAuth, requireRole } = require('./auth');
 const { wrap } = require('./util');
 const { getAlerts } = require('./alerts');
 
@@ -34,10 +34,13 @@ app.get('/api/internal/check-alerts', (req, res, next) => {
 }, wrap(async (req, res) => res.json(await getAlerts())));
 
 app.use('/api/auth', require('./routes/auth'));
-app.use('/api/products', requireAuth, require('./routes/products'));
+const STAFF = ['Admin', 'Manager', 'Cashier', 'Inventory'];
+app.use('/api/products', requireAuth, requireRole(...STAFF), require('./routes/products'));
 app.use('/api/stock', requireAuth, require('./routes/stock'));
 app.use('/api/sales', requireAuth, require('./routes/sales'));
 app.use('/api/reports', requireAuth, require('./routes/reports'));
+app.use('/api/orders', requireAuth, require('./routes/orders')); // staff: manage online orders
+app.use('/api/shop', require('./routes/shop'));                   // customers: browse, register, order
 
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 app.use((err, req, res, next) => {
