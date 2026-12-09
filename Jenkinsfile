@@ -4,6 +4,11 @@ pipeline {
 
     options {
         skipDefaultCheckout(true)
+        disableConcurrentBuilds()
+    }
+
+    environment {
+        COMPOSE_PROJECT_NAME = 'smartmart-first-version'
     }
 
     stages {
@@ -21,15 +26,30 @@ pipeline {
             }
         }
 
+        stage('Check Existing Database') {
+            steps {
+                sh '''
+                    test "$(docker inspect -f '{{.State.Health.Status}}' smartmart-first-version-db-1)" = "healthy"
+                '''
+                echo 'Existing MySQL database is healthy'
+            }
+        }
+
         stage('Build Docker Images') {
             steps {
-                sh 'docker compose build'
+                sh 'docker compose build backend frontend'
             }
         }
 
         stage('Deploy to EC2') {
             steps {
-                sh 'docker compose up -d --no-build'
+                sh 'docker compose up -d --no-build --no-deps backend frontend'
+            }
+        }
+
+        stage('Verify Deployment') {
+            steps {
+                sh 'docker compose ps'
             }
         }
     }
@@ -44,3 +64,4 @@ pipeline {
         }
     }
 }
+
